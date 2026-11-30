@@ -965,14 +965,17 @@ func (e *QueryEngine) convertToolsForAPI() []api.ToolDefinition {
 		if err != nil {
 			description = tool.Name() // Fallback to tool name
 		}
+		inputSchema := map[string]interface{}{"type": schema.Type}
+		if schema.Properties != nil {
+			inputSchema["properties"] = schema.Properties
+		}
+		if len(schema.Required) > 0 {
+			inputSchema["required"] = schema.Required
+		}
 		tools = append(tools, api.ToolDefinition{
 			Name:        tool.Name(),
 			Description: description,
-			InputSchema: map[string]interface{}{
-				"type":       schema.Type,
-				"properties": schema.Properties,
-				"required":   schema.Required,
-			},
+			InputSchema: inputSchema,
 		})
 	}
 	return tools

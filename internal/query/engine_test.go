@@ -25,6 +25,58 @@ type scriptedStreamClient struct {
 	next  int
 }
 
+func TestRegisteredToolSchemasForAPI(t *testing.T) {
+	engine := NewQueryEngine(QueryEngineConfig{Tools: tools.NewToolRegistry().List()})
+	var checkSchema func(*testing.T, map[string]interface{})
+	checkSchema = func(t *testing.T, schema map[string]interface{}) {
+		t.Helper()
+		properties, hasProperties := schema["properties"].(map[string]interface{})
+		if _, exists := schema["properties"]; exists && !hasProperties {
+			t.Error("properties must be an object")
+		}
+		if required, exists := schema["required"]; exists {
+			names, ok := required.([]interface{})
+			if !ok {
+				t.Error("required must be an array")
+			}
+			for _, name := range names {
+				field, ok := name.(string)
+				if _, declared := properties[field]; !ok || !declared {
+					t.Errorf("required field %v must name a declared property", name)
+				}
+			}
+		}
+		if schema["type"] == "array" {
+			if items, ok := schema["items"].(map[string]interface{}); ok {
+				checkSchema(t, items)
+			} else {
+				t.Error("array schema must declare items")
+			}
+		}
+		for _, property := range properties {
+			if child, ok := property.(map[string]interface{}); ok {
+				checkSchema(t, child)
+			}
+		}
+	}
+	for _, tool := range engine.convertToolsForAPI() {
+		t.Run(tool.Name, func(t *testing.T) {
+			wire, err := json.Marshal(tool.InputSchema)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var schema map[string]interface{}
+			if err := json.Unmarshal(wire, &schema); err != nil {
+				t.Fatal(err)
+			}
+			if schema["type"] != "object" {
+				t.Fatal("tool input schema must be an object")
+			}
+			checkSchema(t, schema)
+		})
+	}
+}
+
 type staticMessageClient struct {
 	request  api.MessageRequest
 	response *api.MessageResponse

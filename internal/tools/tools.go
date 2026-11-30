@@ -997,8 +997,18 @@ func NewMultiEditTool() *MultiEditTool {
 					"edits": {
 						"type":        "array",
 						"description": "Array of edit operations",
+						"items": map[string]interface{}{
+							"type": "object",
+							"properties": map[string]interface{}{
+								"old_string":  map[string]interface{}{"type": "string"},
+								"new_string":  map[string]interface{}{"type": "string"},
+								"replace_all": map[string]interface{}{"type": "boolean"},
+							},
+							"required": []string{"old_string", "new_string"},
+						},
 					},
 				},
+				Required: []string{"file_path", "edits"},
 			},
 			isEnabled:     true,
 			isReadOnly:    false,

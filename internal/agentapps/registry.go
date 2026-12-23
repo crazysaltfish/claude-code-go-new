@@ -177,7 +177,7 @@ func unpackServer(root fs.FS, target string) error {
 		return err
 	}
 	defer source.Close()
-	file, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0700)
+	file, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
 	}
@@ -185,5 +185,10 @@ func unpackServer(root fs.FS, target string) error {
 	if copyErr == nil && (count == 0 || count > maxServerSize) {
 		copyErr = errors.New("invalid installed server size")
 	}
-	return errors.Join(copyErr, file.Close())
+	// Publish executable permissions only after the archive entry has been
+	// completely copied, verified by the zip reader and closed.
+	if err := errors.Join(copyErr, file.Close()); err != nil {
+		return err
+	}
+	return os.Chmod(target, 0700)
 }

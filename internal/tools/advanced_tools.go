@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"claude-code-go/apps/relay"
 	"claude-code-go/internal/constants"
 	"claude-code-go/internal/tasks"
 	"claude-code-go/internal/types"
@@ -146,10 +147,10 @@ type SkillDefinition struct {
 
 // NewSkillTool creates a new skill tool.
 func NewSkillTool() *SkillTool {
-	return &SkillTool{
+	t := &SkillTool{
 		BaseTool: &BaseTool{
 			name:        constants.ToolSkill,
-			description: "Execute predefined skills for common tasks",
+			description: "Load a built-in skill. Available: kafka-lag (Relay Kafka consumer lag diagnosis and what-if analysis).",
 			inputSchema: types.ToolInputJSONSchema{
 				Type: "object",
 				Properties: map[string]map[string]interface{}{
@@ -164,11 +165,13 @@ func NewSkillTool() *SkillTool {
 				},
 				Required: []string{"skill_name"},
 			},
-			isEnabled:  false,
-			isReadOnly: false,
+			isEnabled:  true,
+			isReadOnly: true,
 		},
 		skills: make(map[string]SkillDefinition),
 	}
+	t.RegisterSkill(SkillDefinition{Name: "kafka-lag", Description: "诊断 Kafka 消费积压", Prompt: relay.Skill, Tools: []string{"KafkaLag"}})
+	return t
 }
 
 // RegisterSkill registers a new skill.
@@ -194,9 +197,9 @@ func (t *SkillTool) Call(ctx context.Context, args json.RawMessage, toolCtx *typ
 		}, nil
 	}
 
-	// Execute skill (placeholder - actual implementation would expand prompt)
+	// Return instructions to the caller without granting any tool permissions.
 	return &types.ToolResult{
-		Output:    fmt.Sprintf("Skill '%s' executed: %s", skill.Name, skill.Description),
+		Output:    skill.Prompt,
 		ToolUseID: toolCtx.ToolUseId,
 	}, nil
 }

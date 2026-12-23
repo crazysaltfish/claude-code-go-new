@@ -1201,6 +1201,7 @@ func NewToolRegistryWithOptions(options RegistryOptions) *Registry {
 
 	// Register skill tool
 	r.Register(NewSkillTool())
+	r.Register(newKafkaLagTool())
 
 	// Register MCP tools
 	r.Register(NewListMcpResourcesTool())

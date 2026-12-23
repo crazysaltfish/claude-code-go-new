@@ -10,7 +10,7 @@
   const list = $('app-list');
   const search = $('app-search');
   const detail = $('app-detail');
-  const badges = new Map([['ink', ['◒', '#ff653e', '#251724']], ['pulse', ['≋', '#c1fa70', '#192526']], ['prism', ['◈', '#5149de', '#fff']]]);
+  const badges = new Map([['relay', ['⇶', '#162e38', '#64f6c9']], ['ink', ['◒', '#ff653e', '#251724']], ['pulse', ['≋', '#c1fa70', '#192526']], ['prism', ['◈', '#5149de', '#fff']]]);
   const tabs = new Map();
   const pendingStops = new Set();
   let apps = [];
@@ -250,7 +250,7 @@
       const {url} = await launch;
       if (generation !== launchGeneration) return;
       if (tab.url !== url || reload) {
-        tab.frame.sandbox.toggle('allow-downloads', app.builtin && ['ink', 'pulse', 'prism'].includes(app.id));
+        tab.frame.sandbox.toggle('allow-downloads', app.builtin && ['ink', 'pulse', 'prism', 'relay'].includes(app.id));
         tab.frame.src = url;
       }
       tab.url = url;

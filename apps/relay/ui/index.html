@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Relay · Kafka 积压推演</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <span class="brand">⇶</span><strong>Relay</strong><small>KAFKA</small
+      ><button id="history" title="查看本机账号和操作记录"></button>
+    </header>
+    <main>
+      <div class="row source">
+        <div>
+          <small id="origin"></small>
+          <h1>消费积压推演</h1>
+        </div>
+        <button id="change">切换数据 ↗</button>
+      </div>
+      <div id="error" role="alert" hidden></div>
+      <section id="hero">
+        <div class="row">
+          <span>当前积压 · 条</span><span id="trend"></span>
+        </div>
+        <div class="metrics">
+          <b id="lag"></b>
+          <div>写入 / 秒<strong id="in"></strong></div>
+          <div>提交 / 秒<strong id="out"></strong></div>
+        </div>
+        <div id="plot"></div>
+        <div class="row axis"><span>当前</span><span id="time"></span></div>
+        <div class="row key">
+          <span>┄ 延续采样趋势</span><span>━ 模拟方案</span>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="row">
+          <h2>容量实验</h2>
+          <button class="link" id="reset">恢复已保存参数</button>
+        </div>
+        <div class="inputs">
+          <label
+            >实例数<input type="number" min="1" id="workers" required
+          /></label>
+          <label
+            >单实例吞吐 / 秒<input
+              type="number"
+              min="1"
+              max="100000000"
+              id="capacity"
+              required
+          /></label>
+          <label
+            >目标 / 分钟<input
+              type="number"
+              min="1"
+              max="1440"
+              id="minutes"
+              required
+          /></label>
+        </div>
+        <input type="range" min="1" id="scale" aria-label="模拟实例数" />
+        <div id="verdict">
+          <strong id="eta"></strong><span id="remaining"></span>
+        </div>
+        <p id="constraint"></p>
+        <button class="link" id="minimum"></button>
+        <div class="actions">
+          <button id="save">保存推演</button
+          ><button class="primary" id="review">✦ AI 诊断与复核</button>
+        </div>
+        <div id="progress" role="status"></div>
+        <small>AI 仅接收汇总指标，执行两次模型调用。方案只在本地推演。</small>
+      </section>
+      <section class="panel" id="advice" hidden></section>
+      <section class="panel">
+        <div class="row">
+          <h2>分区压力</h2>
+          <small id="partcount"></small>
+        </div>
+        <div id="bars"></div>
+        <div class="row">
+          <small>按积压从高到低 · 点击分区查看速率</small
+          ><button class="link" id="more" hidden>全部</button>
+        </div>
+        <p id="detail"></p>
+        <details>
+          <summary>推演假设与数据范围</summary>
+          <p id="sample"></p>
+          <p id="assumption">
+            虚线按各分区采样的写入与提交速率外推。实线按分区号排序后轮询分配给实例，各实例用设定吞吐独立消化积压。实例之间不能借用空闲容量。
+          </p>
+          <p>
+            按位点差近似条数，速率保持不变，未计入重平衡、批量提交或下游限流。吞吐是推演假设，非实测速率。
+          </p>
+        </details>
+      </section>
+      <div class="row foot">
+        <span>只读 · 不修改 Kafka 位点</span
+        ><button id="export">导出报告 ↓</button>
+      </div>
+    </main>
+    <dialog id="data">
+      <div class="row">
+        <h2>选择采样方式</h2>
+        <button class="close">关闭</button>
+      </div>
+      <p>切换后替换项目中的当前快照。只保存分区编号、积压、速率与实例数量。</p>
+      <div class="actions">
+        <button id="normal">示例 · 订单消费</button
+        ><button id="hot">示例 · 热分区</button>
+      </div>
+      <h3>导入位点快照</h3>
+      <p>
+        粘贴两次 kafka-consumer-groups --describe
+        输出，每次保留同一个组和主题的所有分区。
+      </p>
+      <label
+        >第一次采样<textarea
+          id="before"
+          placeholder="GROUP TOPIC PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG"
+        ></textarea>
+      </label>
+      <label>第二次采样<textarea id="after"></textarea></label>
+      <div class="row">
+        <label
+          >间隔（秒）<input
+            id="seconds"
+            type="number"
+            min="1"
+            max="86400"
+            value="60" /></label
+        ><button id="import" class="primary">解析并导入</button>
+      </div>
+      <h3>宿主只读连接</h3>
+      <p id="live"></p>
+      <button id="sampleNow">采样两次 · 间隔 10 秒</button>
+      <p id="dataError" role="alert"></p>
+    </dialog>
+    <dialog id="log">
+      <div class="row">
+        <h2>身份与操作记录</h2>
+        <button class="close">关闭</button>
+      </div>
+      <p id="who"></p>
+      <p>
+        集群权限取决于宿主配置的 Kafka
+        客户端。仅允许查询预设消费组，不读取消息内容。此处保留最近 24
+        次成功操作。
+      </p>
+      <div id="records"></div>
+    </dialog>
+  </body>
+</html>

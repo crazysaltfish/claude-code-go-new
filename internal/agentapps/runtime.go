@@ -18,6 +18,7 @@ import (
 	"time"
 
 	fastlearning "claude-code-go/apps/fast-learning"
+	"claude-code-go/apps/relay"
 	"claude-code-go/apps/studio"
 	"claude-code-go/pkg/appagent"
 )
@@ -58,6 +59,7 @@ type bundledApp struct {
 
 var bundled = func() []bundledApp {
 	apps := []bundledApp{{fastLearningManifest, fastlearning.New}}
+	apps = append(apps, bundledApp{Manifest{SchemaVersion: 1, ID: "relay", Name: "Relay · Kafka 积压推演", Description: "定位消费瓶颈，模拟扩容与提速，AI 复核追平方案", Version: "1.0.0", Capabilities: []string{"agent"}}, relay.New})
 	for _, editor := range studio.Editors {
 		apps = append(apps, bundledApp{Manifest{SchemaVersion: 1, ID: editor.ID, Name: editor.Name, Description: editor.Description, Version: "1.0.0", Capabilities: []string{"agent"}}, editor.New})
 	}
@@ -228,8 +230,16 @@ func (m *Manager) Launch(id, browserHost string) (string, error) {
 	return app.url(browserHost), nil
 }
 
+// DataDir returns the same project-scoped directory used by bundled Apps.
+func DataDir(project, home, id string) string {
+	return dataDir(registryPath(project, home), id)
+}
+func dataDir(registry, id string) string {
+	return filepath.Join(filepath.Dir(registry), "data", id)
+}
+
 func (m *Manager) appData(id string) string {
-	return filepath.Join(filepath.Dir(m.registry), "data", id)
+	return dataDir(m.registry, id)
 }
 
 func (app *instance) url(host string) string {

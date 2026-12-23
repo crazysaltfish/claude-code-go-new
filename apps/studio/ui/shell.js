@@ -22,7 +22,7 @@ async function api(path, method = "GET", body, signal) {
     body: JSON.stringify(body),
     signal,
     keepalive: method === "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-App-View": window.name },
   });
   if (!r.ok) throw Error(await r.text());
   return r.json();

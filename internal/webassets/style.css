@@ -387,3 +387,15 @@ button.directory-entry:hover { color: #35674e; background: transparent; text-dec
 .project-tree .directory-chevron .ui-icon, .directory-crumbs .ui-icon { --icon-size: 12px; }
 .project-tree-row[aria-expanded="true"] .directory-chevron .ui-icon { transform: rotate(90deg); }
 .project-tree-row[aria-current="true"] .ui-icon { color: var(--accent); }
+
+.app-steps { list-style:none; margin:0 0 24px; padding:0 4px; color:var(--muted); font-size:13px; }
+.app-steps li { position:relative; display:flex; align-items:baseline; gap:12px; padding:0 0 14px 21px; line-height:1.6; overflow-wrap:anywhere; }
+.app-steps li::before { content:""; position:absolute; left:3px; top:7px; width:7px; height:7px; border-radius:50%; background:#558966; }
+.app-steps li:not(:last-child)::after { content:""; position:absolute; left:6px; top:16px; bottom:-5px; border-left:1px solid #cbdcce; }
+.app-steps time { font:12px monospace; min-width:44px; }
+.app-steps:not(.finished) li:last-child { color:#205d3b; font-weight:550; }
+.app-steps:not(.finished) li:last-child::before { box-shadow:0 0 0 4px #daefdd; animation:app-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes app-pulse { to { opacity:.4; } }
+@media (min-width:761px) and (max-width:1170px) {
+  .app-panel.collaborating:not(.expanded) { position:static; width:46vw; box-shadow:none; }
+}

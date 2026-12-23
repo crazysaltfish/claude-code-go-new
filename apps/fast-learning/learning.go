@@ -108,16 +108,19 @@ func (s *service) learn(w http.ResponseWriter, r *http.Request) {
 		_ = encoder.Encode(update)
 		_ = controller.Flush()
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Minute)
+	ctx, activity := appagent.Begin(r, s.agent, input.Text)
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 
 	emit(event{Stage: "planning"})
-	node, err := s.generate(ctx, input, branch, focus, emit)
+	activity.Step("正在整理学习问题和检索词")
+	node, err := s.generate(ctx, input, branch, focus, emit, activity)
 	if err == nil {
 		err = ctx.Err()
 	}
 	var canvas Canvas
 	if err == nil {
+		activity.Step("正在保存图解与资料索引")
 		if input.CanvasID == "" {
 			canvas, err = s.store.create(node)
 		} else {
@@ -125,9 +128,11 @@ func (s *service) learn(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil {
+		activity.Finish("", err)
 		emit(event{Error: err.Error()})
 		return
 	}
+	activity.Finish(node.Title+"\n\n"+node.Summary, nil)
 	emit(event{Canvas: &canvas})
 }
 

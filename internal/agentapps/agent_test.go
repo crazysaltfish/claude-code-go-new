@@ -14,7 +14,20 @@ import (
 	"claude-code-go/pkg/appagent"
 )
 
-type bridgeResearch struct{}
+type bridgeResearch struct{ updates chan string }
+
+func (b bridgeResearch) Begin(ctx context.Context, view, prompt string) (context.Context, appagent.Activity) {
+	b.updates <- "begin " + prompt
+	return ctx, b
+}
+func (b bridgeResearch) Step(value string) { b.updates <- value }
+func (b bridgeResearch) Finish(value string, err error) {
+	if err != nil {
+		b.updates <- "error"
+		return
+	}
+	b.updates <- "finish " + value
+}
 
 func (bridgeResearch) Complete(_ context.Context, input appagent.Completion) (string, error) {
 	if input.MaxTokens < 400 {
@@ -39,7 +52,8 @@ func TestInstalledFastLearningUsesPrivateAgentBridge(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	manager := New(ctx, t.TempDir(), t.TempDir(), "127.0.0.1:8080", bridgeResearch{})
+	observer := bridgeResearch{updates: make(chan string, 16)}
+	manager := New(ctx, t.TempDir(), t.TempDir(), "127.0.0.1:8080", observer)
 	t.Cleanup(manager.Close)
 
 	dir := t.TempDir()
@@ -69,5 +83,12 @@ func TestInstalledFastLearningUsesPrivateAgentBridge(t *testing.T) {
 	output := postApp(t, &http.Client{Timeout: 10 * time.Second}, address+"api/learn", map[string]string{"question": "光刻机？"})
 	if !strings.Contains(output, "桥接验证图解") || !strings.Contains(output, "Host search result") {
 		t.Fatalf("expected standard App to receive host completion and search results: %s", output)
+	}
+	var updates []string
+	for len(observer.updates) > 0 {
+		updates = append(updates, <-observer.updates)
+	}
+	if len(updates) != 6 || updates[0] != "begin 光刻机？" || !strings.HasPrefix(updates[5], "finish 桥接验证图解") {
+		t.Fatalf("activity: %v", updates)
 	}
 }

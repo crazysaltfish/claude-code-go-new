@@ -86,6 +86,9 @@ func (c *Client) post(ctx context.Context, path string, input, output any) error
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
+	if token, ok := ctx.Value(tokenKey{}).(string); ok {
+		request.Header.Set(tokenHeader, token)
+	}
 	response, err := c.http.Do(request)
 	if err != nil {
 		return fmt.Errorf("call App Agent: %w", err)

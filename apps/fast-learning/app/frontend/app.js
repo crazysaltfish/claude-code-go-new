@@ -80,7 +80,7 @@ async function api(path, body, signal) {
   const options = {signal};
   if (body !== undefined) {
     options.method = 'POST';
-    options.headers = {'Content-Type': 'application/json'};
+    options.headers = {'Content-Type': 'application/json', 'X-App-View': window.name};
     options.body = JSON.stringify(body);
   }
   const response = await fetch(path, options);

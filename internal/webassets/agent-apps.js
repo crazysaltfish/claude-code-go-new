@@ -203,6 +203,7 @@
     button.type = close.type = 'button';
     close.setAttribute('aria-label', `关闭 ${app.name}`);
     const frame = document.createElement('iframe');
+    frame.name = crypto.randomUUID();
     frame.className = 'app-frame hidden';
     frame.title = app.name;
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
@@ -266,6 +267,32 @@
       if (tab.launch === launch) tab.launch = null;
     }
   }
+
+  // Only the page that initiated the App request follows it automatically.
+  const starts = new EventSource('/api/app-chats');
+  starts.onmessage = async event => {
+    try {
+      const {kind, data} = JSON.parse(event.data);
+      const tab = tabs.get(data.app);
+      if (!tab || (data.view && tab.frame.name !== data.view)) return;
+      if (kind === 'app_chat_error') {
+        toast('协作仍在应用中执行，但新对话创建失败，请检查会话目录权限。');
+        return;
+      }
+      const generation = state.generation;
+      await refreshChats();
+      if (tab !== active || panel.classList.contains('hidden') || generation !== state.generation) return;
+      if (panel.classList.contains('expanded')) $('expand-app').click();
+      panel.classList.add('collaborating');
+      if (innerWidth <= 760) showPanel(false);
+      else if (innerWidth <= 1170) $('sidebar').classList.add('collapsed');
+      $('search').value = '';
+      await selectChat(data.id);
+      $('chat-list').scrollTop = 0;
+    } catch (error) {
+      toast('无法打开应用协作对话：' + error.message);
+    }
+  };
 
   toggle.onclick = () => {
     if (!panel.classList.contains('hidden')) {

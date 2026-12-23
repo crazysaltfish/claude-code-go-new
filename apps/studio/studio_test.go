@@ -38,7 +38,11 @@ func TestEditors(t *testing.T) {
 	for _, e := range Editors {
 		t.Run(e.ID, func(t *testing.T) {
 			dir := t.TempDir()
-			a := &mockAgent{answer: "```json\n{\"name\":\"proposal\"}\n```"}
+			a := &mockAgent{answer: map[string]string{
+				"ink":   `{"title":"proposal","subtitle":"","date":"","art":"wave","colors":["#111111","#222222","#333333","#444444"],"seed":8,"density":5}`,
+				"pulse": `{"name":"proposal","bpm":104,"swing":0,"tracks":["1001000010000100","0000100000001000","1010101110101010","0000100000001010","1001000010100100","0010000100000010"]}`,
+				"prism": `{"title":"proposal","options":["A","B"],"criteria":[{"label":"时间","weight":2,"scores":[1,2]},{"label":"成本","weight":4,"scores":[4,6]}]}`,
+			}[e.ID]}
 			h := e.New(dir, a)
 			for _, p := range []string{"/health", "/", "/shell.js", "/" + e.ID + ".js", "/helpers.js", "/style.css"} {
 				call(t, h, "GET", p, "", 200)
@@ -56,6 +60,8 @@ func TestEditors(t *testing.T) {
 				t.Fatalf("preview changed saved data: %s", raw)
 			}
 			call(t, h, "PUT", "/document", `{"revision":"`+saved.Revision+`","data":{"name":"new"}}`, 200)
+			a.answer = `{"title":"invalid parameters"}`
+			call(t, h, "POST", "/suggest", `{"data":{},"prompt":"change"}`, 502)
 			a.answer = "invalid"
 			call(t, h, "POST", "/suggest", `{"data":{},"prompt":"change"}`, 502)
 			call(t, h, "PUT", "/document", `{"data":null}`, 400)

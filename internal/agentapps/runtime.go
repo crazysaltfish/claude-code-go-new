@@ -204,7 +204,7 @@ func (m *Manager) Launch(id, browserHost string) (string, error) {
 	default:
 		handler, app.stop, app.done, err = m.startProcess(id)
 		if built, ok := lookupBundled(id); ok && errors.Is(err, errAppNotInstalled) {
-			handler = built.start(m.appData(id), m.agent)
+			handler = built.start(m.appData(id), m.scopedAgent(built.Manifest))
 			err = nil
 		}
 		if err != nil {
@@ -299,9 +299,11 @@ func (m *Manager) startProcess(id string) (http.Handler, context.CancelFunc, <-c
 		"CLAUDE_APP_DATA_DIR=" + dataDir,
 	}
 	var bridge *http.Server
+	var activities *appagent.Bridge
 	if manifest.hasAgent() && m.agent != nil {
 		agentSocket := filepath.Join(dir, "a")
-		bridge, err = m.listenAgent(ctx, agentSocket)
+		activities = appagent.NewBridge(m.scopedAgent(manifest))
+		bridge, err = m.listenAgent(ctx, agentSocket, activities.Handler())
 		if err != nil {
 			cancel()
 			os.RemoveAll(dir)
@@ -352,16 +354,29 @@ func (m *Manager) startProcess(id string) (http.Handler, context.CancelFunc, <-c
 			request.Out.Host = request.In.Host
 		},
 	}
+	if activities != nil {
+		return activities.Wrap(proxy), cancel, done, nil
+	}
 	return proxy, cancel, done, nil
 }
 
-func (m *Manager) listenAgent(ctx context.Context, path string) (*http.Server, error) {
+// Bind the App identity at launch, never from a browser-supplied name.
+func (m *Manager) scopedAgent(manifest Manifest) appagent.Agent {
+	if factory, ok := m.agent.(interface {
+		ForApp(string, string) appagent.Agent
+	}); ok {
+		return factory.ForApp(manifest.ID, manifest.Name)
+	}
+	return m.agent
+}
+
+func (m *Manager) listenAgent(ctx context.Context, path string, handler http.Handler) (*http.Server, error) {
 	listener, err := net.Listen("unix", path)
 	if err != nil {
 		return nil, fmt.Errorf("listen for App Agent requests: %w", err)
 	}
 	server := &http.Server{
-		Handler: appagent.Handler(m.agent), ReadHeaderTimeout: 5 * time.Second,
+		Handler: handler, ReadHeaderTimeout: 5 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	go func() { _ = server.Serve(listener) }()

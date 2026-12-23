@@ -60,9 +60,37 @@ function toolResult(data){
 }
 function notice(value){hideWelcome();$('conversation').append(text('div',value,'notice'));}
 function replayHistory(history){for(const item of history||[]){const blocks=Array.isArray(item.content)?item.content:[];const value=blocks.filter(b=>b.type==='text').map(b=>b.text).join('\n');if(value&&!value.startsWith('Automatic sub-agent update'))message(item.role==='assistant'?'assistant':'user',value);blocks.filter(b=>b.type==='tool_use').forEach(toolUse);blocks.filter(b=>b.type==='tool_result').forEach(b=>toolResult({tool_use_id:b.tool_use_id,content:b.content,is_error:b.is_error}));}}
+function updateAppTimer(){
+  const steps = $('app-steps');
+  if (!steps || steps.classList.contains('finished')) return;
+  const seconds = Math.max(0, Math.floor((Date.now() - Number(steps.dataset.start)) / 1000));
+  $('run-status').textContent = '应用协作中 · 已用 ' + seconds + ' 秒';
+}
+setInterval(updateAppTimer, 1000);
+function appStep({label, start, elapsed}) {
+  const follow = nearBottom();
+  let steps = $('app-steps');
+  if (!steps) {
+    steps = text('ol', '', 'app-steps');
+    steps.id = 'app-steps';
+    steps.setAttribute('aria-label', '应用执行过程');
+    steps.setAttribute('aria-live', 'polite');
+    $('conversation').append(steps);
+    state.transcript.push({role:'assistant', article:steps});
+  }
+  steps.dataset.start = start;
+  const item = text('li', '');
+  item.append(text('time', (elapsed / 1000).toFixed(1) + 's'), text('span', label));
+  steps.append(item);
+  steps.dataset.content = Array.from(steps.children, row => '- ' + row.innerText).join('\n');
+  updateAppTimer();
+  if (follow) scrollBottom();
+}
 function handleEvent(event){
   const {kind,data}=event;
   if(kind==='busy'){setBusy(data);if(!data)refreshChats().catch(()=>{});return;}
+  if(kind==='app_step'){appStep(data);return;}
+  if(kind==='app_result'){$('app-steps')?.classList.add('finished');message('assistant',data);return;}
   if(kind==='notice'){notice(data);return;}
   if(kind==='error'){toast(data);notice('执行错误：'+data);return;}
   if(kind==='approval'){approval(data);return;}
@@ -259,11 +287,16 @@ setInterval(refreshAgentDetail, 1200);
 function chatTitle(chat){return !chat?.title||chat.title==='Untitled session'?'新对话':chat.title;}
 function renderChats(){const filter=$('search').value.trim().toLowerCase();$('chat-list').replaceChildren();for(const chat of state.chats){if(!chatTitle(chat).toLowerCase().includes(filter))continue;const button=text('button',chatTitle(chat),'chat-link'+(chat.id===state.id?' selected':''));button.title=chatTitle(chat);button.onclick=()=>selectChat(chat.id).catch(error=>toast(error.message));$('chat-list').append(button);}$('chat-total').textContent=state.chats.length;}
 async function refreshChats(){state.chats=(await api('/api/chats'))||[];renderChats();const active=state.chats.find(c=>c.id===state.id);$('chat-title').textContent=chatTitle(active);}
+const drafts = new Map();
 async function selectChat(id){
+  if (state.id) drafts.set(state.id, $('prompt').value);
+  $('prompt').value = drafts.get(id) || '';
+  $('prompt').dispatchEvent(new Event('input'));
   selectedAgent = null;
   if (agentDialog.open) agentDialog.close();
   renderTasks({});
   const generation=++state.generation;state.source?.close();state.id=id;state.lastEvent=0;state.tools.clear();state.assistants.clear();state.approvals.clear();state.transcript=[];$('conversation').replaceChildren();$('approvals').replaceChildren();setBusy(false);renderChats();
+  $('chat-title').textContent = chatTitle(state.chats.find(chat => chat.id === id));
   document.dispatchEvent(new Event('web-chat-changed'));
   const data=await api(`/api/chats/${id}/state`);if(generation!==state.generation)return;replayHistory(data.history);renderTasks(data.tasks);(data.approvals||[]).forEach(approval);setBusy(data.busy);
   if(!data.history?.length){const welcome=welcomeTemplate.cloneNode(true);$('conversation').append(welcome);bindSuggestions();}

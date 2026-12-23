@@ -22,18 +22,20 @@ import (
 
 type webAppAgent struct {
 	app      *App
+	server   *webServer
+	id, name string
 	search   *http.Client
 	braveKey string
 }
 
-func newWebAppAgent(app *App) *webAppAgent {
-	return &webAppAgent{app: app, braveKey: os.Getenv("BRAVE_SEARCH_API_KEY"), search: &http.Client{
+func newWebAppAgent(server *webServer) *webAppAgent {
+	return &webAppAgent{app: server.root, server: server, braveKey: os.Getenv("BRAVE_SEARCH_API_KEY"), search: &http.Client{
 		Timeout:       10 * time.Second,
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse },
 	}}
 }
 
-func (a *webAppAgent) Complete(ctx context.Context, input appagent.Completion) (string, error) {
+func (a *webAppAgent) complete(ctx context.Context, input appagent.Completion) (string, error) {
 	if a.app.apiClient == nil {
 		return "", errors.New("Web workspace model is unavailable")
 	}
@@ -58,7 +60,7 @@ func (a *webAppAgent) Complete(ctx context.Context, input appagent.Completion) (
 	return text.String(), nil
 }
 
-func (a *webAppAgent) Search(ctx context.Context, input appagent.Search) (appagent.Results, error) {
+func (a *webAppAgent) searchPublic(ctx context.Context, input appagent.Search) (appagent.Results, error) {
 	if a.braveKey != "" {
 		sources, err := a.brave(ctx, input.Query)
 		if err == nil && len(sources) > 0 {

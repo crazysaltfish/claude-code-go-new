@@ -87,6 +87,8 @@ Go 服务使用 `CLAUDE_APP_SOCKET` 指定的 Unix 域套接字，`GET /health` 
 
 通过可选的 `"capabilities": ["agent"]` 申请宿主的模型与公开检索能力。运行时将 `CLAUDE_APP_AGENT_SOCKET` 注入该 App 的 Go 服务，SDK 位于 [pkg/appagent](pkg/appagent)。`appagent.NewClient(socket)` 提供 `Complete`（`POST /v1/complete`）和 `Search`（`POST /v1/search`）。每次调用使用工作区的模型或检索配置，仅接收 App 显式提供的输入。桥接端点通过每次启动创建的私有 Unix 套接字提供，浏览器只调用 App 自己的 API。
 
+在处理一次有效的用户协作请求时调用 `ctx, activity := appagent.Begin(r, agent, prompt)`，将返回的上下文传给本次所有 Complete 和 Search。前端在请求头 `X-App-View` 中传入 iframe 的 `window.name`，供发起页面自动选中对话。用 `activity.Step` 上报用户可见的实际步骤，在所有退出路径调用 `activity.Finish(summary, err)`。用户要求、步骤和成功摘要都会进入历史与后续模型上下文，避免提供系统提示、原始模型请求和密钥。安装版通过私有桥接按单次应用 HTTP 请求关联调用，旧版未分组的调用单独记录。
+
 默认 DevKit 的 Go 后端随 Web 服务编译，App 清单和页面随二进制嵌入。运行 `go test ./internal/agentapps ./internal/cli` 验证 DevKit、脚手架编译、安装、就绪检查、Go API 交互及项目隔离。
 
 [Fast Learning](apps/fast-learning) 随 Web 服务提供，也可在该目录运行 `go build -o app/server-go/server ./app/server-go`，再用 DevKit 安装构建版。卸载构建版后可重新打开随 Web 提供的版本。两种运行方式共享同一项目的 App 数据，包含本地画布、节点及检索资料。浏览器只渲染结构化知识点和关系，Agent 的输出不会作为可执行 SVG 注入页面。

@@ -47,10 +47,11 @@ type webEvent struct {
 	Data interface{} `json:"data"`
 }
 type webServer struct {
-	root  *App
-	apps  *agentapps.Manager
-	mu    sync.Mutex
-	chats map[string]*webChat
+	root   *App
+	apps   *agentapps.Manager
+	mu     sync.Mutex
+	chats  map[string]*webChat
+	starts *webChat
 }
 
 func (a *App) runWebMode() error {
@@ -66,7 +67,7 @@ func (a *App) runWebMode() error {
 		return err
 	}
 	s := &webServer{root: a, chats: make(map[string]*webChat)}
-	s.apps = agentapps.New(a.ctx, a.config.Cwd, utils.GetClaudeDataHome(), listener.Addr().String(), newWebAppAgent(a))
+	s.apps = agentapps.New(a.ctx, a.config.Cwd, utils.GetClaudeDataHome(), listener.Addr().String(), newWebAppAgent(s))
 	defer s.apps.Close()
 	if _, err := s.add(a); err != nil {
 		listener.Close()
@@ -236,6 +237,16 @@ func decodeWebJSON(w http.ResponseWriter, r *http.Request, target interface{}) e
 }
 func (s *webServer) handler(address string) http.Handler {
 	mux := http.NewServeMux()
+	s.starts = &webChat{app: s.root, changed: make(chan struct{})}
+	mux.HandleFunc("GET /api/app-chats", func(w http.ResponseWriter, r *http.Request) {
+		// New pages must not auto-select a previous page's App chats.
+		if r.Header.Get("Last-Event-ID") == "" {
+			s.starts.mu.Lock()
+			r.Header.Set("Last-Event-ID", strconv.Itoa(len(s.starts.events)))
+			s.starts.mu.Unlock()
+		}
+		s.starts.stream(w, r)
+	})
 	mux.HandleFunc("GET /api/workspace/{scope}", s.workspaceFiles)
 	mux.HandleFunc("GET /api/apps", s.listWebApps)
 	mux.HandleFunc("GET /api/apps/{id}", s.webAppDetails)

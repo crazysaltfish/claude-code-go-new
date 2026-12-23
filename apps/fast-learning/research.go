@@ -18,7 +18,7 @@ const diagramPrompt = `你是 Fast Learning 的图解编辑。用用户问题的
 {"title":"短标题","summary":"2至4句直接解释和边界","kind":"map","concepts":[{"label":"简洁知识点名称","detail":"1至3句，讲清作用或原理","question":"适合继续下钻的一条具体问题","refs":[1]}],"edges":[{"from":1,"to":2,"label":"简洁的关系，如驱动、传给、限制"}]}
 要求：3至6个概念，按阅读顺序排列；从1编号。至少两条有意义的关系，from/to 必须是不同的有效概念编号。顺序流程用 kind=flow，其余用 kind=map。概念之间应补充不同知识，避免把同一句话拆开。refs 只填确实支持该概念的检索来源序号，没有支持填 []。不要输出 HTML 或 SVG 代码，应用会把这个结构渲染成交互 SVG。`
 
-func (s *service) generate(ctx context.Context, input question, path []studyContext, focus string, emit func(event)) (Node, error) {
+func (s *service) generate(ctx context.Context, input question, path []studyContext, focus string, emit func(event), activity appagent.Activity) (Node, error) {
 	study := struct {
 		Question string         `json:"question"`
 		Branch   []studyContext `json:"branch"`
@@ -42,6 +42,7 @@ func (s *service) generate(ctx context.Context, input question, path []studyCont
 		}
 	}
 
+	activity.Step("检索公开资料 · " + keywords.Query)
 	emit(event{Stage: "searching"})
 	results, err := s.agent.Search(ctx, keywords)
 	if ctx.Err() != nil {
@@ -64,8 +65,16 @@ func (s *service) generate(ctx context.Context, input question, path []studyCont
 		System: diagramPrompt, MaxTokens: 3600,
 		Prompt: "学习问题与分支：\n" + string(studyText) + "\n检索摘录：\n" + string(retrieved),
 	}
+	if len(sources) == 0 {
+		activity.Step("未检索到有效资料，将生成待核对的解释")
+	} else {
+		activity.Step(fmt.Sprintf("已筛选 %d 条资料，正在生成图解", len(sources)))
+	}
 	emit(event{Stage: "drawing"})
 	for attempt := 0; attempt < 2; attempt++ {
+		if attempt > 0 {
+			activity.Step("图解结构不完整，正在重试")
+		}
 		answer, err := s.agent.Complete(ctx, request)
 		if err != nil {
 			return Node{}, fmt.Errorf("生成图解失败：%w", err)

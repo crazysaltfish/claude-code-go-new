@@ -18,6 +18,7 @@ import (
 	"time"
 
 	fastlearning "claude-code-go/apps/fast-learning"
+	"claude-code-go/apps/studio"
 	"claude-code-go/pkg/appagent"
 )
 
@@ -50,6 +51,28 @@ var fastLearningManifest = func() Manifest {
 	return manifest
 }()
 
+type bundledApp struct {
+	Manifest
+	start func(string, appagent.Agent) http.Handler
+}
+
+var bundled = func() []bundledApp {
+	apps := []bundledApp{{fastLearningManifest, fastlearning.New}}
+	for _, editor := range studio.Editors {
+		apps = append(apps, bundledApp{Manifest{SchemaVersion: 1, ID: editor.ID, Name: editor.Name, Description: editor.Description, Version: "1.0.0", Capabilities: []string{"agent"}}, editor.New})
+	}
+	return apps
+}()
+
+func lookupBundled(id string) (bundledApp, bool) {
+	for _, app := range bundled {
+		if app.ID == id {
+			return app, true
+		}
+	}
+	return bundledApp{}, false
+}
+
 func New(ctx context.Context, project, dataHome, webAddress string, agent appagent.Agent) *Manager {
 	host, port, _ := net.SplitHostPort(webAddress)
 	return &Manager{
@@ -66,7 +89,7 @@ func (m *Manager) List() ([]App, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	hasFastLearning := false
+	installed := make(map[string]bool)
 	for _, entry := range entries {
 		if !entry.Type().IsRegular() || !strings.HasSuffix(entry.Name(), ".zip") {
 			continue
@@ -76,10 +99,12 @@ func (m *Manager) List() ([]App, error) {
 			return nil, fmt.Errorf("read installed App %s: %w", entry.Name(), err)
 		}
 		apps = append(apps, m.app(manifest, false))
-		hasFastLearning = hasFastLearning || manifest.ID == fastLearningID
+		installed[manifest.ID] = true
 	}
-	if !hasFastLearning {
-		apps = append(apps, m.app(fastLearningManifest, true))
+	for _, app := range bundled {
+		if !installed[app.ID] {
+			apps = append(apps, m.app(app.Manifest, true))
+		}
 	}
 	return apps, nil
 }
@@ -124,8 +149,8 @@ func (m *Manager) details(id string) (App, error) {
 	}
 	manifest, err := installedManifest(filepath.Join(m.registry, id+".zip"))
 	if errors.Is(err, fs.ErrNotExist) {
-		if id == fastLearningID {
-			return m.app(fastLearningManifest, true), nil
+		if app, ok := lookupBundled(id); ok {
+			return m.app(app.Manifest, true), nil
 		}
 		return App{}, errAppNotInstalled
 	}
@@ -178,8 +203,8 @@ func (m *Manager) Launch(id, browserHost string) (string, error) {
 		handler = m.devkit()
 	default:
 		handler, app.stop, app.done, err = m.startProcess(id)
-		if id == fastLearningID && errors.Is(err, errAppNotInstalled) {
-			handler = fastlearning.New(m.appData(id), m.agent)
+		if built, ok := lookupBundled(id); ok && errors.Is(err, errAppNotInstalled) {
+			handler = built.start(m.appData(id), m.agent)
 			err = nil
 		}
 		if err != nil {
@@ -318,7 +343,7 @@ func (m *Manager) startProcess(id string) (http.Handler, context.CancelFunc, <-c
 	if err := waitReady(ctx, done, transport); err != nil {
 		cancel()
 		<-done
-		return nil, nil, nil, fmt.Errorf("%w (log: %s)", err, filepath.Join(dataDir, "server.log"))
+		return nil, nil, nil, fmt.Errorf("%w (%v, log: %s)", err, cmd.ProcessState, filepath.Join(dataDir, "server.log"))
 	}
 	proxy := &httputil.ReverseProxy{
 		Transport: transport,

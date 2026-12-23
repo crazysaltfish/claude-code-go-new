@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Studio</title
+  ><link rel="stylesheet" href="style.css" />
+  <body>
+    <header>
+      <strong id="name"></strong><small id="status" role="status">读取中</small>
+      <button id="undo" title="撤销" aria-label="撤销">↶</button
+      ><button id="redo" title="重做" aria-label="重做">↷</button>
+      <button class="primary" id="export">导出</button>
+    </header>
+    <div id="error" role="alert" hidden></div>
+    <main></main>
+    <footer hidden>
+      <form>
+        <input
+          id="prompt"
+          required
+          maxlength="600"
+          autocomplete="off"
+          aria-label="修改要求"
+        /><button class="primary">✦ AI 修改</button>
+      </form>
+      <div id="review" hidden>
+        <b>AI 预览</b> <button id="reject">放弃</button>
+        <button id="accept" class="primary">应用修改</button>
+      </div>
+    </footer>
+    <script type="module" src="shell.js"></script>
+  </body>
+</html>

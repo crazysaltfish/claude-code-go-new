@@ -10,6 +10,7 @@
   const list = $('app-list');
   const search = $('app-search');
   const detail = $('app-detail');
+  const badges = new Map([['ink', ['◒', '#ff653e', '#251724']], ['pulse', ['≋', '#c1fa70', '#192526']], ['prism', ['◈', '#5149de', '#fff']]]);
   const tabs = new Map();
   const pendingStops = new Set();
   let apps = [];
@@ -85,7 +86,11 @@
       const button = text('button', '', 'app-card-open');
       button.type = 'button';
       const mark = text('span', app.builtin ? '' : [...app.name.trim()][0]?.toUpperCase(), 'app-mark');
-      if (app.builtin) mark.append(uiIcon(app.id === 'claude-app-devkit' ? 'code' : 'apps'));
+      if (app.builtin && badges.has(app.id)) {
+        const [symbol, background, color] = badges.get(app.id);
+        mark.textContent = symbol;
+        Object.assign(mark.style, {background, color, fontSize: '24px'});
+      } else if (app.builtin) mark.append(uiIcon(app.id === 'claude-app-devkit' ? 'code' : 'apps'));
       mark.setAttribute('aria-hidden', 'true');
       const copy = text('span', '', 'app-card-copy');
       const name = text('strong', app.name);
@@ -243,7 +248,10 @@
     try {
       const {url} = await launch;
       if (generation !== launchGeneration) return;
-      if (tab.url !== url || reload) tab.frame.src = url;
+      if (tab.url !== url || reload) {
+        tab.frame.sandbox.toggle('allow-downloads', app.builtin && ['ink', 'pulse', 'prism'].includes(app.id));
+        tab.frame.src = url;
+      }
       tab.url = url;
       tab.frame.classList.remove('hidden');
       frames.classList.remove('hidden');

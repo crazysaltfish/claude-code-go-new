@@ -18,7 +18,6 @@ import (
 
 const (
 	devkitID        = "claude-app-devkit"
-	fastLearningID  = "fast-learning"
 	manifestFile    = "app.json"
 	maxManifestSize = 16 << 10
 	maxServerSize   = 128 << 20

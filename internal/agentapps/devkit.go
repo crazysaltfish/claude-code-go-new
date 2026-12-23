@@ -83,7 +83,7 @@ func (m *Manager) devkitAction(w http.ResponseWriter, r *http.Request) {
 		dir, err := m.scaffold(input.ID, input.Name)
 		devResponse(w, map[string]string{
 			"directory": dir,
-			"build":     "go build -o " + serverFile() + " ./app/server-go",
+			"build":     "go build -trimpath -o " + serverFile() + " ./app/server-go",
 		}, err)
 	case "stop", "remove":
 		if !appID.MatchString(input.ID) || input.ID == devkitID {

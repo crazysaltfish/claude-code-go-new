@@ -55,7 +55,7 @@ func TestDevKitAndLocalAppLifecycle(t *testing.T) {
 		t.Fatalf("missing build command: %s", scaffold)
 	}
 	goBinary := filepath.Join(runtime.GOROOT(), "bin", "go")
-	build := exec.CommandContext(ctx, goBinary, "build", "-o", serverFile(), "./app/server-go")
+	build := exec.CommandContext(ctx, goBinary, "build", "-trimpath", "-o", serverFile(), "./app/server-go")
 	build.Dir = dir
 	build.Env = append(os.Environ(), "GOWORK=off")
 	if output, err := build.CombinedOutput(); err != nil {
@@ -67,7 +67,7 @@ func TestDevKitAndLocalAppLifecycle(t *testing.T) {
 
 	anotherProject := New(ctx, t.TempDir(), home, "127.0.0.1:8080", nil)
 	t.Cleanup(anotherProject.Close)
-	if apps, err := anotherProject.List(); err != nil || len(apps) != 2 || !apps[0].Builtin || !apps[1].Builtin {
+	if apps, err := anotherProject.List(); err != nil || len(apps) != 1+len(bundled) || !apps[0].Builtin || !apps[1].Builtin {
 		t.Fatalf("project isolation: %v, %v", apps, err)
 	}
 
@@ -90,7 +90,7 @@ func TestDevKitAndLocalAppLifecycle(t *testing.T) {
 	}
 
 	postApp(t, client, devkit+"api/apps/stop", map[string]string{"id": id})
-	if apps, err := manager.List(); err != nil || len(apps) != 3 || apps[1].Status != "stopped" {
+	if apps, err := manager.List(); err != nil || len(apps) != 2+len(bundled) || apps[1].Status != "stopped" {
 		t.Fatalf("stopped App list: %v, %v", apps, err)
 	}
 	relaunched, err := manager.Launch(id, "127.0.0.1")
@@ -167,4 +167,42 @@ func appResponse(t *testing.T, response *http.Response) string {
 		t.Fatalf("%s: status %d, error %v, body %s", response.Request.URL, response.StatusCode, err, body)
 	}
 	return string(body)
+}
+
+func TestStudioCatalogAndLaunch(t *testing.T) {
+	m := New(context.Background(), t.TempDir(), t.TempDir(), "127.0.0.1:8080", nil)
+	t.Cleanup(m.Close)
+	catalog, err := m.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &http.Client{Timeout: 5 * time.Second}
+	for _, id := range []string{"ink", "pulse", "prism"} {
+		t.Run(id, func(t *testing.T) {
+			found := 0
+			for _, app := range catalog {
+				if app.ID == id && app.Builtin && app.hasAgent() {
+					found++
+				}
+			}
+			if found != 1 {
+				t.Fatalf("expected one bundled %s, got %d", id, found)
+			}
+			addr, err := m.Launch(id, "127.0.0.1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			response, err := client.Get(addr + "document")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var doc struct{ ID string }
+			if err := json.Unmarshal([]byte(appResponse(t, response)), &doc); err != nil || doc.ID != id {
+				t.Fatalf("unexpected editor %q: %v", doc.ID, err)
+			}
+			if app, err := m.Stop(id); err != nil || !app.Builtin || app.Status != "stopped" {
+				t.Fatal(app, err)
+			}
+		})
+	}
 }

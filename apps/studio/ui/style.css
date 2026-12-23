@@ -1,0 +1,405 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  --bg: #f7f6f1;
+  --paper: #fff;
+  --fg: #242321;
+  --dim: #706e68;
+  --line: #deddd5;
+  --accent: #fa5829;
+  --on: #211b19;
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header,
+footer {
+  position: sticky;
+  background: var(--bg);
+  z-index: 3;
+  padding: 12px 4%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+header {
+  top: 0;
+  border-bottom: 1px solid var(--line);
+}
+strong {
+  font-size: 16px;
+  letter-spacing: -0.4px;
+}
+small {
+  color: var(--dim);
+  font-size: 12px;
+}
+#status {
+  margin-right: auto;
+  cursor: pointer;
+}
+footer {
+  bottom: 0;
+  border-top: 1px solid var(--line);
+}
+form,
+#review,
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+form,
+#review {
+  width: 100%;
+}
+#review b {
+  margin-right: auto;
+  color: var(--accent);
+}
+button,
+input,
+select {
+  font: inherit;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: inherit;
+  padding: 8px 10px;
+  accent-color: var(--accent);
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+button:hover:enabled {
+  filter: brightness(0.92);
+  transform: translateY(-1px);
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.primary {
+  background: var(--accent);
+  color: var(--on);
+  border-color: transparent;
+}
+#prompt {
+  flex: 1;
+  padding: 11px;
+}
+main {
+  width: 92%;
+  max-width: 920px;
+  margin: 20px auto;
+  flex: 1;
+}
+#error {
+  background: #ffdfcf;
+  color: #852818;
+  padding: 10px 4%;
+  position: sticky;
+  top: 64px;
+  z-index: 4;
+}
+label {
+  display: grid;
+  gap: 5px;
+  color: var(--dim);
+  font-size: 12px;
+}
+label input {
+  font-size: 14px;
+  color: var(--fg);
+  width: 100%;
+}
+input[type="range"] {
+  padding: 0;
+  margin: 0;
+}
+.between {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+section {
+  border-radius: 16px;
+  background: var(--paper);
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h3 {
+  font-size: 14px;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  flex: 1;
+  font-size: 13px;
+}
+.tabs .chosen {
+  background: var(--fg);
+  color: var(--bg);
+}
+@media (max-width: 420px) {
+  header {
+    padding: 9px 3%;
+  }
+  strong {
+    font-size: 14px;
+  }
+  button {
+    padding: 7px;
+  }
+  main {
+    width: 94%;
+    margin: 12px auto;
+  }
+  section {
+    padding: 10px;
+  }
+  #status {
+    font-size: 10px;
+  }
+}
+
+.ink main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(215px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.proof {
+  text-align: center;
+  position: sticky;
+  top: 90px;
+}
+canvas {
+  display: block;
+  width: 100%;
+  box-shadow: 0 10px 22px #402b191c;
+  margin-bottom: 14px;
+}
+.tools {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+.palettes button,
+.colors input {
+  flex: 1;
+  height: 30px;
+  padding: 1px;
+  min-width: 0;
+}
+.colors input {
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .ink main {
+    grid-template-columns: 100%;
+  }
+  .proof {
+    position: static;
+  }
+  canvas {
+    max-height: 49vh;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto 8px;
+  }
+}
+.pulse {
+  --bg: #141618;
+  --paper: #1e2125;
+  --fg: #f5f7f9;
+  --dim: #a5a9b4;
+  --line: #353940;
+  --accent: #c3fa76;
+}
+.pulse section {
+  margin: 16px 0;
+  display: grid;
+  gap: 22px;
+}
+#track {
+  flex: 1;
+  font-size: 19px;
+  font-weight: 650;
+  border: none;
+  padding-left: 0;
+}
+#play {
+  padding: 11px 20px;
+}
+.transport {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  align-items: center;
+  gap: 4%;
+  font: 12px monospace;
+}
+#counter {
+  font: bold clamp(25px, 6vw, 50px) monospace;
+  color: var(--accent);
+}
+#grid {
+  display: grid;
+  grid-template-columns: auto repeat(16, 1fr);
+  gap: clamp(2px, 0.7vw, 7px);
+  text-align: center;
+  align-items: center;
+}
+#grid button {
+  padding: 0;
+  border: 0;
+  min-height: 30px;
+}
+.voice {
+  font-size: 12px;
+  margin-right: 4px;
+}
+.pad {
+  border-radius: 5px;
+  background: #32363d;
+  height: clamp(32px, 7vw, 58px);
+}
+.pad:nth-child(17n + 6),
+.pad:nth-child(17n + 10),
+.pad:nth-child(17n + 14),
+.pad:nth-child(17n + 2) {
+  background: #464b52;
+}
+#grid .pad[aria-pressed="true"] {
+  background: var(--tone);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.muted,
+.voice[aria-pressed="true"] {
+  opacity: 0.35;
+}
+#grid .now {
+  outline: 1px solid white;
+  outline-offset: 1px;
+}
+#grid small.now {
+  outline: none;
+  color: var(--accent);
+}
+.prism {
+  --bg: #f4f5fc;
+  --accent: #5146da;
+  --on: white;
+  --fg: #242447;
+  --line: #dfe0ee;
+}
+#question {
+  font-size: clamp(18px, 4vw, 26px);
+  font-weight: 700;
+  background: none;
+  border: 0;
+  width: 100%;
+  padding: 0 0 14px;
+}
+.result {
+  margin-bottom: 20px;
+}
+#bars > div {
+  display: grid;
+  grid-template-columns: 22% 1fr 38px;
+  gap: 10px;
+  align-items: center;
+  margin: 14px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  height: 18px;
+  border-radius: 5px;
+  background: var(--bg);
+  display: flex;
+  overflow: hidden;
+  gap: 1px;
+}
+#insight {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+}
+#matrix {
+  overflow-x: auto;
+  margin-top: 12px;
+  padding: 10px;
+}
+#cells {
+  display: grid;
+  gap: 12px 6px;
+  align-items: center;
+}
+#cells > div {
+  position: relative;
+  text-align: center;
+}
+#cells input {
+  width: 100%;
+  border: 0;
+  font-size: 13px;
+  padding: 6px 15px 6px 2px;
+  text-align: center;
+  font-weight: 550;
+}
+#cells button {
+  position: absolute;
+  right: 0;
+  top: 3px;
+  padding: 2px;
+  border: none;
+  color: var(--dim);
+}
+#cells input[type="range"] {
+  accent-color: var(--tone);
+  padding: 0;
+}
+#cells .row input {
+  text-align: left;
+}
+#cells select {
+  width: 88%;
+  border: 0;
+  padding: 9px 4px;
+  text-align: center;
+  font-weight: 600;
+}
+#cells output {
+  font: 12px monospace;
+}
